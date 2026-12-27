@@ -1,0 +1,16 @@
+pandas
+numpy
+scikit-learn
+joblib
+pydantic
+pyyaml
+python-dotenv
+fastapi
+uvicorn
+httpx
+pytest
+mlflow
+streamlit
+matplotlib
+anthropic
+google-api-python-client

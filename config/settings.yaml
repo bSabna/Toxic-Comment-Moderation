@@ -1,0 +1,35 @@
+# All tunable settings live here. Changes should be recorded (see docs/governance.md).
+
+routing:
+  low_cutoff: 0.10    # toxic probability below this -> decide "not toxic" immediately
+  high_cutoff: 0.90   # toxic probability above this -> decide "toxic" immediately
+                      # anything in between goes to the LLM reviewer
+
+input_limits:
+  max_chars: 2000
+  min_chars: 1
+
+llm:
+  model: "claude-sonnet-5-5"
+  timeout_seconds: 10
+  max_retries: 2            # 2 retries = 3 attempts in total
+  backoff_seconds: [1, 2]   # wait before retry 1 and retry 2
+  max_calls_per_run: 500    # hard cap so a bug cannot run up the bill
+
+circuit_breaker:
+  failure_threshold: 5      # consecutive failures before the breaker opens
+  cooldown_seconds: 60      # how long the LLM is skipped while open
+
+guardrails:
+  block_requires_human_if_confidence_below: 0.80
+  injection_detection: true
+  pii_masking: true
+
+privacy:
+  log_raw_comments: false   # logs store comment IDs and masked text only
+  retention_days: 30
+
+paths:
+  audit_log: "logs/audit.jsonl"
+  review_queue: "logs/review_queue.jsonl"
+  model_dir: "models"
