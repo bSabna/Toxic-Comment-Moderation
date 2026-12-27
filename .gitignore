@@ -21,3 +21,8 @@ mlruns/
 # OS / editor
 .DS_Store
 .vscode/
+# Trained models
+models/*
+!models/.gitkeep
+# MLflow database
+mlflow.db
