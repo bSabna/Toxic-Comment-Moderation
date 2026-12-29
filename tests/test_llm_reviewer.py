@@ -239,3 +239,9 @@ def test_stats_summarise_everything():
     assert s["reviews"] == 2 and s["ok"] == 1
     assert s["fallbacks"] == {"pii_blocked": 1}
     assert s["llm_calls"] == 1
+
+
+def test_failed_attempts_record_a_short_message_such_as_the_http_status():
+    reviewer, fake, _, _ = make([PermanentLLMError("HTTP 401")], default=GOOD)
+    out = reviewer.review(CLEAN)
+    assert out.attempts[0]["message"] == "HTTP 401"

@@ -240,11 +240,11 @@ class LLMReviewer:
             except TransientLLMError as exc:
                 last_kind = "transient"
                 self.stats.transient_errors += 1
-                record.update(result="transient_error", error_type=type(exc).__name__)
+                record.update(result="transient_error", error_type=type(exc).__name__, message=str(exc)[:80])
             except PermanentLLMError as exc:
                 last_kind = "permanent"
                 self.stats.permanent_errors += 1
-                record.update(result="permanent_error", error_type=type(exc).__name__)
+                record.update(result="permanent_error", error_type=type(exc).__name__, message=str(exc)[:80])
             except InvalidOutputError:
                 last_kind = "invalid_output"
                 self.stats.invalid_outputs += 1
