@@ -10,8 +10,13 @@ input_limits:
   min_chars: 1
 
 llm:
-  model: "claude-sonnet-5-5"
-  timeout_seconds: 10
+  provider: "groq"                  # groq | openai_compatible | anthropic
+  base_url: "https://api.groq.com/openai/v1"
+  model: "openai/gpt-oss-120b"
+  reasoning_effort: "low"           # gpt-oss accepts low | medium | high
+  max_output_tokens: 1024           # reasoning models spend tokens thinking before answering
+  min_interval_seconds: 6.5         # spacing between calls; free plans can be as low as 10 requests/min
+  timeout_seconds: 20
   max_retries: 2            # 2 retries = 3 attempts in total
   backoff_seconds: [1, 2]   # wait before retry 1 and retry 2
   max_calls_per_run: 500    # hard cap so a bug cannot run up the bill
