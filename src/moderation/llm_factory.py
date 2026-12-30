@@ -1,4 +1,9 @@
-"""Builds the right LLM client from config/settings.yaml (llm.provider)."""
+"""Builds the LLM client from config/settings.yaml (llm.provider).
+
+One adapter covers every provider that speaks the OpenAI-style chat API:
+Groq (the default here), OpenAI, a local Ollama, and others. Switching provider
+means changing base_url, model and the API key in the settings, not the code.
+"""
 
 from __future__ import annotations
 
@@ -17,8 +22,4 @@ def build_client(cfg: dict):
             reasoning_effort=llm.get("reasoning_effort"),
             min_interval_seconds=llm.get("min_interval_seconds", 0.0),
         )
-    if provider == "anthropic":
-        from moderation.llm_anthropic import AnthropicClient
-
-        return AnthropicClient(model=llm["model"], max_tokens=llm.get("max_output_tokens", 200))
-    raise ValueError(f"Unknown llm.provider: {provider!r} (use groq, openai_compatible or anthropic)")
+    raise ValueError(f"Unknown llm.provider: {provider!r} (use groq or openai_compatible)")

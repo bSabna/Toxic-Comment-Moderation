@@ -2,7 +2,7 @@
 
 Called only for comments the fast classifier is unsure about. Provider-neutral:
 any object with a `complete(system, user, timeout)` method works (see
-llm_anthropic.py for the Claude adapter and fake_llm.py for tests).
+llm_openai_compat.py for the Groq/OpenAI-style adapter and fake_llm.py for tests).
 
 What protects the system here:
   * Privacy: a comment that still contains personal data is never sent.

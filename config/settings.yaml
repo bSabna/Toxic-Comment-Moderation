@@ -10,7 +10,7 @@ input_limits:
   min_chars: 1
 
 llm:
-  provider: "groq"                  # groq | openai_compatible | anthropic
+  provider: "groq"                  # groq | openai_compatible
   base_url: "https://api.groq.com/openai/v1"
   model: "openai/gpt-oss-120b"
   reasoning_effort: "low"           # gpt-oss accepts low | medium | high
@@ -29,6 +29,11 @@ guardrails:
   block_requires_human_if_confidence_below: 0.80
   injection_detection: true
   pii_masking: true
+
+api:
+  max_request_chars: 10000        # hard limit on request size, checked before any processing
+  max_requests_per_minute: 120    # per client address
+  review_queue_page_size: 50
 
 privacy:
   log_raw_comments: false   # logs store comment IDs and masked text only

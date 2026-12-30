@@ -20,12 +20,21 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Callable
 
 from moderation.guardrails import validate_input
 from moderation.llm_reviewer import LLMReviewer
 from moderation.masking import contains_pii, mask_pii
 from moderation.storage import JsonlStore
+
+
+class ResolutionError(Exception):
+    """A human-review resolution could not be recorded. `code` says why."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code  # "not_found" | "already_resolved"
 
 
 @dataclass
@@ -53,6 +62,7 @@ class ModerationPipeline:
         reviewer: LLMReviewer | None = None,
         model_version: str = "unknown",
         now: Callable[[], datetime] | None = None,
+        human_decisions_path=None,
     ):
         guards = cfg["guardrails"]
         if not guards.get("pii_masking", True) or not guards.get("injection_detection", True):
@@ -67,6 +77,8 @@ class ModerationPipeline:
         self.model_version = model_version
         self.audit = JsonlStore(audit_path)
         self.queue = JsonlStore(queue_path)
+        # Decisions made by human reviewers live in their own append-only log.
+        self.human = JsonlStore(human_decisions_path or Path(queue_path).parent / "human_decisions.jsonl")
         self._now = now or (lambda: datetime.now(timezone.utc))
 
     # ------------------------------------------------------------------ build
@@ -159,12 +171,51 @@ class ModerationPipeline:
         return [self.moderate(cid, text) for cid, text in items]
 
     def purge_old_records(self) -> dict:
-        """Apply the retention period from the config to the audit log and the queue."""
+        """Apply the retention period from the config to every log."""
         days = self.cfg["privacy"]["retention_days"]
         return {
             "audit_removed": self.audit.purge_older_than(days, self._now()),
             "queue_removed": self.queue.purge_older_than(days, self._now()),
+            "human_decisions_removed": self.human.purge_older_than(days, self._now()),
         }
+
+    # ------------------------------------------------------------------ human review
+
+    def pending_review(self, limit: int | None = None) -> list[dict]:
+        """Queue entries that no human has resolved yet, oldest first."""
+        resolved = {r["comment_id"] for r in self.human.read_all()}
+        items = [
+            e
+            for e in self.queue.read_all()
+            if e.get("status", "pending") == "pending" and e["comment_id"] not in resolved
+        ]
+        return items[:limit] if limit else items
+
+    def resolve(self, comment_id: str, decision: str, reviewer: str, note: str | None = None) -> dict:
+        """Record a human reviewer's decision on a queued comment.
+
+        The reviewer name and note are masked like any other text, so personal data
+        typed into them never reaches the logs. A comment can be resolved only once.
+        """
+        if decision not in ("allow", "block"):
+            raise ValueError("decision must be 'allow' or 'block'")
+        entries = [e for e in self.queue.read_all() if e["comment_id"] == comment_id]
+        if not entries:
+            raise ResolutionError("not_found")
+        if any(r["comment_id"] == comment_id for r in self.human.read_all()):
+            raise ResolutionError("already_resolved")
+        entry = entries[-1]
+        record = {
+            "timestamp": self._now().isoformat(),
+            "comment_id": comment_id,
+            "human_decision": decision,
+            "reviewer": mask_pii(reviewer).text.strip()[:64],
+            "note": mask_pii(note).text.strip()[:200] if note else None,
+            "original_reason": entry.get("reason"),
+            "classifier_prob": entry.get("classifier_prob"),
+        }
+        self.human.append(record)
+        return record
 
     # ------------------------------------------------------------------ internal
 
@@ -218,4 +269,3 @@ class ModerationPipeline:
                 }
             )
         return d
-        

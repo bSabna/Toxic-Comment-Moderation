@@ -231,7 +231,7 @@ def test_retention_purge_applies_to_both_logs(tmp_path):
     p.audit.append({"comment_id": "ancient", "timestamp": "2020-01-01T00:00:00+00:00"})
     p.queue.append({"comment_id": "ancient", "timestamp": "2020-01-01T00:00:00+00:00"})
     result = p.purge_old_records()
-    assert result == {"audit_removed": 1, "queue_removed": 1}
+    assert result == {"audit_removed": 1, "queue_removed": 1, "human_decisions_removed": 0}
     assert [r["comment_id"] for r in p.audit.read_all()] == ["c1"]
 
 
