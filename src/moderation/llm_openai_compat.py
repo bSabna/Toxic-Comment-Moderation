@@ -45,6 +45,7 @@ class OpenAICompatClient:
         self._sleep = sleep
         self._clock = clock
         self._last_call: float | None = None
+        self.last_request_seconds: float = 0.0  # pure API time of the latest call (no throttle wait)
 
     def _throttle(self) -> None:
         if self.min_interval_seconds > 0 and self._last_call is not None:
@@ -69,12 +70,16 @@ class OpenAICompatClient:
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
 
+        started = self._clock()
         try:
             resp = self._http.post(self.url, json=payload, headers=headers, timeout=timeout)
         except httpx.TimeoutException as exc:
+            self.last_request_seconds = self._clock() - started
             raise TransientLLMError("timeout") from exc
         except httpx.TransportError as exc:
+            self.last_request_seconds = self._clock() - started
             raise TransientLLMError("connection error") from exc
+        self.last_request_seconds = self._clock() - started
 
         code = resp.status_code
         # Only the status code goes into errors: bodies can echo request content.

@@ -187,3 +187,17 @@ def test_factory_fails_clearly_without_a_key(monkeypatch):
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     with pytest.raises(PermanentLLMError):
         build_client(load_config())
+
+
+def test_last_request_seconds_is_recorded_for_success_and_failure():
+    client = make_client(lambda request: httpx.Response(200, json=ok_body("hi")))
+    client.complete("S", "U", timeout=5)
+    assert client.last_request_seconds is not None and client.last_request_seconds >= 0
+
+    def boom(request):
+        raise httpx.ConnectError("down")
+
+    failing = make_client(boom)
+    with pytest.raises(TransientLLMError):
+        failing.complete("S", "U", timeout=5)
+    assert failing.last_request_seconds is not None

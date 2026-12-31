@@ -35,6 +35,18 @@ api:
   max_requests_per_minute: 120    # per client address
   review_queue_page_size: 50
 
+evaluation:
+  llm_sample_size: 500            # comments sent through the LLM setups (raise to 2000 later: cached calls are reused)
+  sample_seed: 42                 # fixed seed so the sample is reproducible and nested (500 is inside 2000)
+  max_consecutive_llm_failures: 3 # the evaluation pauses (and can be resumed) after this many failed API calls in a row
+  # List prices used ONLY to estimate cost; the free tier itself costs nothing.
+  # Groq has changed these several times. Check https://groq.com/pricing and update.
+  price_per_million_tokens:
+    input: 0.33
+    output: 0.71
+  cache_dir: "eval/cache"
+  results_dir: "eval/results"
+
 privacy:
   log_raw_comments: false   # logs store comment IDs and masked text only
   retention_days: 30

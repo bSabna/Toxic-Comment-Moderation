@@ -21,8 +21,16 @@ mlruns/
 # OS / editor
 .DS_Store
 .vscode/
-# Trained models
+
+# Trained models (can be large; recreate with scripts/train_classifier.py)
 models/*
 !models/.gitkeep
+
 # MLflow database
 mlflow.db
+
+# Evaluation: cached LLM answers and per-run audit logs (reports and results stay in Git)
+eval/cache/*
+eval/results/*/audit_*.jsonl
+eval/results/*/queue_*.jsonl
+eval/results/*/human_*.jsonl
